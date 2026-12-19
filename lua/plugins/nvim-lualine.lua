@@ -288,7 +288,7 @@ local function tmux_gpu_memory()
         return last_gpu_value
     end
 
-    last_gpu_value = string.format(" %d%%%%", pct)
+    last_gpu_value = tmux_location() .. string.format("  %d%%%%", pct)
     return last_gpu_value
 end
 
@@ -301,14 +301,10 @@ local function gpu_color()
         display = tmux_gpu_memory()
     end
 
-    if display == "" or display:match("^ ") then
-        return { fg = "#3e4452", bg = "#abb2bf" }
-        -- return nil
-    end
-
     local pct = tonumber(display:match("(%d+)%%%%"))
     if not pct then
-        return nil
+        -- no GPU reading: tmux-name-only (or empty) display
+        return { fg = "#3e4452", bg = "#abb2bf" }
     end
 
     if pct >= 90 then
