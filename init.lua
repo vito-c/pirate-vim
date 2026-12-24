@@ -43,7 +43,7 @@ if suitetype == "lazy" then
             notify = false,
         },
         install = { colorscheme = { "one" } },
-        checker = { enabled = true },
+        checker = { enabled = true, notify = false },
     })
     require('autocmds')           -- ./lua/autocmds.lua
     require('builtins')           -- ./lua/builtins.lua
