@@ -1,6 +1,34 @@
 _G.terminal_submode = 'i' -- default
 local groot = require("groot")
 -- ============================================================================
+-- Machine accent: comes from pirate-setup/rc/theme through the environment.
+-- Unset (or malformed) means plain onedark.
+-- ============================================================================
+local accent = (vim.env.PIRATE_ACCENT or ''):match('^#%x%x%x%x%x%x$')
+local accent_text = '#14161B'
+
+-- Chips next to an accent section (branch, tmux window). A light accent such as
+-- the Mac's silver would merge with the light grey, so they go darker there.
+local chip_color = { fg = "#3e4452", bg = "#abb2bf" }
+if accent then
+    local r, g, b = accent:match('#(%x%x)(%x%x)(%x%x)')
+    local luma = 0.299 * tonumber(r, 16) + 0.587 * tonumber(g, 16) + 0.114 * tonumber(b, 16)
+    if luma > 195 then
+        chip_color = { fg = "#E8EAEE", bg = "#636D83" }
+    end
+end
+
+local function machine_theme()
+    local theme = vim.deepcopy(require('lualine.themes.onedark'))
+    if accent then
+        theme.normal.a = { fg = accent_text, bg = accent, gui = 'bold' }
+        -- away from the blue and cyan accents, so the mode still shows
+        theme.insert.a.bg = '#98c379'
+        theme.terminal.a.bg = '#D19A66'
+    end
+    return theme
+end
+-- ============================================================================
 -- Terminal Keymappings for switching submodes
 -- ============================================================================
 -- Exit to terminal-normal
@@ -113,8 +141,8 @@ local function inactive_sections()
                 color = function()
                     if telescope_open() then
                         return {
-                            fg = "#282c34",
-                            bg = "#4287f5",
+                            fg = accent and accent_text or "#282c34",
+                            bg = accent or "#4287f5",
                             gui = "bold",
                         }
                     end
@@ -203,8 +231,8 @@ local function inactive_sections()
                 end,
                 cond = telescope_open,
                 color = {
-                    fg = "#282c34",
-                    bg = "#4287f5",
+                    fg = accent and accent_text or "#282c34",
+                    bg = accent or "#4287f5",
                 },
                 separator = { right = '', left = '' },
                 left_padding = 2,
@@ -304,7 +332,7 @@ local function gpu_color()
     local pct = tonumber(display:match("(%d+)%%%%"))
     if not pct then
         -- no GPU reading: tmux-name-only (or empty) display
-        return { fg = "#3e4452", bg = "#abb2bf" }
+        return chip_color
     end
 
     if pct >= 90 then
@@ -374,9 +402,10 @@ return {
             end
             return ''
         end
+        local theme = machine_theme()
         require('lualine').setup {
             options = {
-                theme = "onedark",
+                theme = theme,
                 component_separators = '',
                 section_separators = { left = '', right = '' },
             },
@@ -404,7 +433,7 @@ return {
                           return not is_split and not is_term
                         end,
                         padding = { left = 1, right = 1 },
-                        color = { fg = "#3e4452", bg = "#abb2bf" },
+                        color = chip_color,
                         separator = { right = '' },
                         -- 'branch',
                         -- icon = "",
@@ -449,10 +478,19 @@ return {
             tabline = {
                 lualine_a = {
                     { 'tabs',
+                        -- Folder tabs: section_separators.left is the round edge either
+                        -- side of the selected tab, component_separators.left the thin
+                        -- one between two unselected tabs
+                        component_separators = { left = '', right = '' },
+                        -- fixed colours, so the selected tab does not follow the mode
+                        tabs_color = {
+                            active = { fg = accent_text, bg = theme.normal.a.bg, gui = 'bold' },
+                            inactive = { fg = '#D7DAE0', bg = '#3E4452' },
+                        },
                         mode = 1, -- 0: tab nr, 1: filename, 2: both
                         path = 0, -- 0: just filename, 1: relative path, 2: absolute path
                         symbols = {
-                            modified = ' ●', -- indicator for modified buffer
+                            modified = '', -- no indicator for modified buffer
                             alternate_file = '#',
                             directory = '',
                         },
